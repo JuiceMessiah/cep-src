@@ -9,11 +9,14 @@
 #   ./demo.sh clean              stop everything and wipe state: instances, topics, logs, XES
 #
 # A take: ./demo.sh clean && ./demo.sh up && ./demo.sh replay, then work Tasklist.
+# CapacityRedirect fires DELIVERY_TIMEOUT_S (default 30) after an undelivered "Emergency order";
+# override at submit time: DELIVERY_TIMEOUT_S=60 ./demo.sh up
 # UIs: Camunda http://localhost:8088/tasklist and /operate (demo/demo), Flink http://localhost:8081
 set -eu
 cd "$(dirname "$0")"
 DC="docker compose -f compose.demo.yaml"
 JAR=flink-job/target/cep-job-1.0.jar
+DELIVERY_TIMEOUT_S="${DELIVERY_TIMEOUT_S:-30}"   # job default 120 s; a live demo can't wait that long
 
 say() { printf '\n== %s\n' "$*"; }
 
@@ -48,9 +51,9 @@ up)
     say "waiting for Camunda + bridge (1-3 min on a cold start)"
     wait_for bridge '\[bridge\] deployed ' 300 'DEPLOYMENT REJECTED'
     wait_for jobmanager 'Rest endpoint listening' 120
-    say "submitting the CEP job (replay topics, fresh consumer group)"
+    say "submitting the CEP job (replay topics, fresh consumer group, delivery timeout ${DELIVERY_TIMEOUT_S} s)"
     out=$($DC exec -T jobmanager /opt/flink/bin/flink run -d /jobs/cep-job-1.0.jar \
-        --source replay --group "demo-$(date +%s)" 2>&1) || true
+        --source replay --group "demo-$(date +%s)" --delivery-timeout-s "$DELIVERY_TIMEOUT_S" 2>&1) || true
     printf '%s\n' "$out" | grep -v 'Unknown module' || true
     printf '%s\n' "$out" | grep -q 'Job has been submitted' || { echo "  job submission FAILED"; exit 1; }
     say "ready: ./demo.sh replay  |  Tasklist http://localhost:8088/tasklist (demo/demo)"
@@ -85,7 +88,7 @@ build)
     $DC build
     ;;
 *)
-    sed -n '2,12p' "$0"
+    sed -n '2,14p' "$0"
     exit 2
     ;;
 esac
