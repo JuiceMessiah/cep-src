@@ -40,7 +40,7 @@ Needs Docker and about 8 GB free RAM (16 GB laptop recommended). Linux, macOS, W
 Then work the process in **Tasklist** http://localhost:8088/tasklist (demo/demo): pick an incident with `alert.details.danger_class` ≥ 4 for the MCI path (→ `BurnSupplyEmergency`). To show `CapacityRedirect` without the DCR graph: bring an ambulance to *Transport patient*, then
 
 ```bash
-./demo.sh pais "Emergency order" <caseKey>     # fake DCR event; 2 min later the ambulance is redirected
+./demo.sh pais "Emergency order" <caseKey>     # fake DCR event; 30 s later the ambulance is redirected
 ```
 
 UIs: Flink http://localhost:8081 · Operate http://localhost:8088/operate · Tasklist http://localhost:8088/tasklist (demo/demo) · logging http://localhost:5010/events. XES files in `./XES`. Everything binds to `127.0.0.1`.
